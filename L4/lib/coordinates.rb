@@ -3,7 +3,6 @@ module Coordinates
   SIZE = 10
   LETTERS = %w[A B C D E F G H I J]
 
-  # "b5" -> [4, 1]. Якщо ввід неправильний - кидає InvalidInputError
   def self.parse(input)
     text = input.to_s.scrub.strip.upcase
     col = LETTERS.index(text[0])

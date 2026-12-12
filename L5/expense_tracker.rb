@@ -1,12 +1,6 @@
-# frozen_string_literal: true
-
-# ExpenseTracker - консольний облік витрат (Ruby 3.x, без зовнішніх гемів)
-# Запуск: ruby expense_tracker.rb [шлях_до_файлу.json]
-
 require 'json'
 require 'date'
 
-# Працюємо в UTF-8 незалежно від налаштувань терміналу
 Encoding.default_external = Encoding::UTF_8
 Encoding.default_internal = nil
 $stdin.set_encoding(Encoding::UTF_8)
@@ -18,12 +12,10 @@ FIELDS     = %w[id date amount_in_kopecks category description].freeze
 
 # ---------- Допоміжні функції ----------
 
-# 12550 -> "125.50"
 def money(kopecks)
   format('%d.%02d', kopecks / 100, kopecks % 100)
 end
 
-# Повертає Date або nil, якщо рядок не є реальною датою YYYY-MM-DD
 def parse_date(text)
   return nil unless text.is_a?(String) && text.match?(/\A\d{4}-\d{2}-\d{2}\z/)
 
@@ -31,7 +23,17 @@ def parse_date(text)
   Date.valid_date?(y, m, d) ? Date.new(y, m, d) : nil
 end
 
-# Перевірка одного запису. Повертає текст помилки або nil, якщо все гаразд.
+def ask(prompt)
+  print prompt
+  line = $stdin.gets
+  if line.nil?
+    puts "\nВвід завершено. Вихід."
+    exit 0
+  end
+  line.strip
+end
+
+
 def record_error(rec, need_id:)
   return 'запис не є об\'єктом' unless rec.is_a?(Hash)
 
@@ -71,19 +73,8 @@ def clean_record(rec)
   }
 end
 
-def ask(prompt)
-  print prompt
-  line = $stdin.gets
-  if line.nil?
-    puts "\nВвід завершено. Вихід."
-    exit 0
-  end
-  line.strip
-end
-
 # ---------- Збереження / завантаження ----------
 
-# Повертає масив записів або завершує програму, не чіпаючи файл.
 def load_expenses(path)
   return [] unless File.exist?(path)
 
@@ -107,7 +98,6 @@ rescue SystemCallError, IOError => e
   abort "Помилка читання файлу '#{path}': #{e.message}"
 end
 
-# Записує через тимчасовий файл, щоб не пошкодити наявні дані. Повертає true/false.
 def save_expenses(expenses, path)
   tmp = "#{path}.tmp"
   File.write(tmp, JSON.pretty_generate(expenses), encoding: 'UTF-8')
@@ -139,7 +129,6 @@ end
 
 # ---------- Введення даних ----------
 
-# Порожній рядок = скасування (повертає nil)
 def read_date(prompt, optional: false)
   loop do
     s = ask(prompt)
@@ -184,11 +173,6 @@ end
 
 # ---------- Дії меню ----------
 
-def next_id(expenses)
-  (expenses.map { |e| e['id'] }.max || 0) + 1
-end
-
-# Додає записи, зберігає; при помилці збереження повертає стан назад.
 def commit(expenses, new_list)
   backup = expenses.dup
   expenses.replace(new_list)
@@ -213,6 +197,27 @@ def add_expense(expenses)
     return
   end
   puts "Витрату додано (id #{rec['id']})." if commit(expenses, expenses + [rec])
+end
+
+def next_id(expenses)
+  (expenses.map { |e| e['id'] }.max || 0) + 1
+end
+
+def delete_expense(expenses)
+  return puts('Список витрат порожній.') if expenses.empty?
+
+  s = ask('ID витрати для видалення: ')
+  return puts('Скасовано.') if s.empty?
+  return puts('ID має бути додатним цілим числом.') unless s.match?(/\A\d+\z/)
+
+  rec = expenses.find { |e| e['id'] == s.to_i }
+  return puts("Витрату з id #{s.to_i} не знайдено.") unless rec
+
+  print_table([rec])
+  answer = ask('Видалити? (y/n): ').downcase
+  return puts('Видалення скасовано.') unless %w[y yes т так д да].include?(answer)
+
+  puts 'Витрату видалено.' if commit(expenses, expenses.reject { |e| e['id'] == rec['id'] })
 end
 
 def show_all(expenses)
@@ -243,23 +248,6 @@ def filter_expenses(expenses)
   else
     print_table(result)
   end
-end
-
-def delete_expense(expenses)
-  return puts('Список витрат порожній.') if expenses.empty?
-
-  s = ask('ID витрати для видалення: ')
-  return puts('Скасовано.') if s.empty?
-  return puts('ID має бути додатним цілим числом.') unless s.match?(/\A\d+\z/)
-
-  rec = expenses.find { |e| e['id'] == s.to_i }
-  return puts("Витрату з id #{s.to_i} не знайдено.") unless rec
-
-  print_table([rec])
-  answer = ask('Видалити? (y/n): ').downcase
-  return puts('Видалення скасовано.') unless %w[y yes т так д да].include?(answer)
-
-  puts 'Витрату видалено.' if commit(expenses, expenses.reject { |e| e['id'] == rec['id'] })
 end
 
 def show_statistics(expenses)

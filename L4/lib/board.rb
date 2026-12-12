@@ -31,7 +31,6 @@ class Board
     @ships.all? { |ship| ship.sunk? }
   end
 
-  # Рядки для друку поля. Кораблі суперника ховаємо (show_ships = false)
   def render(show_ships)
     lines = ["   " + Coordinates::LETTERS.join(" ")]
 
@@ -57,7 +56,6 @@ class Board
 
   private
 
-  # Розставляємо всі кораблі. Якщо не вийшло - пробуємо спочатку
   def place_fleet
     loop do
       @ships = []

@@ -9,7 +9,6 @@ class Game
     @targets = []                              # клітинки поруч із влучанням
   end
 
-  # Повертає :win, :lose або :quit
   def play
     puts "Кораблі розставлено. Починаємо!"
 
@@ -25,9 +24,6 @@ class Game
   end
 
   private
-
-  # Запитує координати, поки вони не будуть правильними.
-  # Повертає false, якщо гравець вирішив вийти.
   def player_turn
     loop do
       print "Ваш постріл (напр. B5, q - вийти в меню): "
@@ -61,7 +57,6 @@ class Game
     end
   end
 
-  # Спочатку добиваємо корабель, інакше стріляємо у випадкову нову клітинку
   def computer_pick
     cell = nil
     until cell || @targets.empty?
